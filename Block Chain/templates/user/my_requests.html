@@ -1,0 +1,52 @@
+{% extends "user/base_user.html" %}
+{% block title %}My Requests{% endblock %}
+{% block page_title %}My Requests{% endblock %}
+
+{% block content %}
+
+<div class="panel-card">
+  <div class="panel-head">
+    <h5>Modification Requests</h5>
+    <span class="text-muted small">{{ requests|length }} total</span>
+  </div>
+
+  {% if requests %}
+  <div class="table-responsive">
+    <table class="table table-clean mb-0">
+      <thead>
+        <tr>
+          <th>Dataset Name</th>
+          <th>Requested Change</th>
+          <th>Status</th>
+          <th>Submitted</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td class="fw-semibold">{{ r['dataset_name'] }}</td>
+          <td class="text-muted">{{ r['requested_change'] }}</td>
+          <td>
+            {% if r['status'] == 'Pending' %}
+              <span class="status-pill pending">Pending</span>
+            {% elif r['status'] == 'Approved' %}
+              <span class="status-pill approved">Approved</span>
+            {% else %}
+              <span class="status-pill rejected">Rejected</span>
+            {% endif %}
+          </td>
+          <td class="text-muted">{{ r['created_at'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clipboard-check"></i>
+    You haven't submitted any requests yet.
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

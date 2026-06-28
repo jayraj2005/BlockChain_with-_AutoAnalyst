@@ -1,0 +1,86 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Approval Requests{% endblock %}
+{% block page_title %}Approval Requests{% endblock %}
+
+{% block content %}
+
+<div class="panel-card">
+  <div class="panel-head">
+    <h5>User Modification Requests</h5>
+    <span class="text-muted small">{{ requests|length }} total</span>
+  </div>
+
+  {% if requests %}
+  <div class="table-responsive">
+    <table class="table table-clean mb-0">
+      <thead>
+        <tr>
+          <th>User Name</th>
+          <th>Dataset Name</th>
+          <th>Requested Change</th>
+          <th>Status</th>
+          <th>Dataset Lock</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td class="fw-semibold">{{ r['user_name'] }}</td>
+          <td>{{ r['dataset_name'] }}</td>
+          <td class="text-muted">{{ r['requested_change'] }}</td>
+          <td>
+            {% if r['status'] == 'Pending' %}
+              <span class="status-pill pending">Pending</span>
+            {% elif r['status'] == 'Approved' %}
+              <span class="status-pill approved">Approved</span>
+            {% else %}
+              <span class="status-pill rejected">Rejected</span>
+            {% endif %}
+          </td>
+          <td>
+            <form action="{{ url_for('admin_toggle_lock_dataset', dataset_id=r['dataset_id']) }}" method="POST" class="d-inline"
+                  data-confirm="{{ 'Unlock' if r['dataset_locked'] else 'Lock' }} '{{ r['dataset_name'] }}'? {{ 'Users will be able to see it again.' if r['dataset_locked'] else 'It will be hidden from every user until you unlock it.' }}">
+              {% if r['dataset_locked'] %}
+                <button type="submit" class="status-pill locked border-0" style="cursor: pointer;" title="Click to unlock this dataset">
+                  <i class="bi bi-lock-fill"></i> Locked
+                </button>
+              {% else %}
+                <button type="submit" class="status-pill approved border-0" style="cursor: pointer;" title="Click to lock this dataset">
+                  <i class="bi bi-unlock-fill"></i> Public
+                </button>
+              {% endif %}
+            </form>
+          </td>
+          <td class="text-end">
+            {% if r['status'] == 'Pending' %}
+            <form action="{{ url_for('admin_decide_request', request_id=r['id'], decision='approve') }}"
+                  method="POST" class="d-inline" data-confirm="Approve this request?">
+              <button type="submit" class="btn-action" title="Approve" style="color: var(--green); border-color: var(--green);">
+                <i class="bi bi-check-lg"></i>
+              </button>
+            </form>
+            <form action="{{ url_for('admin_decide_request', request_id=r['id'], decision='reject') }}"
+                  method="POST" class="d-inline" data-confirm="Reject this request?">
+              <button type="submit" class="btn-action delete" title="Reject">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </form>
+            {% else %}
+              <span class="text-muted small">{{ r['updated_at'] or '—' }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clipboard-check"></i>
+    No modification requests yet.
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

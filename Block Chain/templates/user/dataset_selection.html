@@ -1,0 +1,224 @@
+{% extends "user/base_user.html" %}
+{% block title %}Dataset Selection{% endblock %}
+{% block page_title %}Dataset Selection{% endblock %}
+
+{% block content %}
+
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <p class="text-muted" style="font-size:0.95rem;">Choose a dataset to analyze. You can upload your own, use a sample, or pick from admin-shared datasets.</p>
+  </div>
+</div>
+
+<!-- SOURCE TYPE TABS -->
+<ul class="nav nav-tabs dv-tabs mb-4" id="datasetTabs">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-upload">
+      <i class="bi bi-upload me-1"></i> Your Data
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-external">
+      <i class="bi bi-globe me-1"></i> External Data
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sample">
+      <i class="bi bi-stars me-1"></i> Sample Datasets
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-admin">
+      <i class="bi bi-shield-check me-1"></i> Admin Datasets
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- TAB 1: User Uploaded Data -->
+  <div class="tab-pane fade show active" id="tab-upload">
+    <div class="row g-3">
+      <!-- Upload CSV/JSON -->
+      <div class="col-md-6">
+        <div class="panel-card h-100">
+          <div class="panel-head"><h6><i class="bi bi-file-earmark-arrow-up me-2 text-teal"></i>Upload CSV File</h6></div>
+          <form action="{{ url_for('user_upload_dataset') }}" method="POST" enctype="multipart/form-data" class="p-3">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Dataset Name</label>
+              <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. My Sales Data" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">CSV File</label>
+              <input type="file" name="file" class="form-control form-control-sm" accept=".csv,.json" required>
+              <div class="form-text">CSV or JSON files up to 25 MB</div>
+            </div>
+            <button type="submit" class="btn btn-brand btn-sm w-100"><i class="bi bi-upload me-1"></i>Upload Dataset</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Your uploaded datasets -->
+      <div class="col-md-6">
+        <div class="panel-card h-100">
+          <div class="panel-head"><h6><i class="bi bi-folder2-open me-2 text-teal"></i>Your Uploads</h6></div>
+          {% if user_datasets %}
+            <div class="p-2">
+              {% for d in user_datasets %}
+              <div class="dataset-row d-flex align-items-center justify-content-between p-2 mb-1 rounded" style="background:var(--canvas);">
+                <div>
+                  <div class="fw-semibold small">{{ d['name'] }}</div>
+                  <div class="text-muted" style="font-size:0.78rem;">{{ d['uploaded_at'][:10] }}</div>
+                </div>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('user_dashboard', type='user_upload', id=d['id']) }}" class="btn-action" title="Visualize"><i class="bi bi-bar-chart"></i></a>
+                  <a href="{{ url_for('user_chatbot', type='user_upload', id=d['id']) }}" class="btn-action" title="Ask AI"><i class="bi bi-robot"></i></a>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state p-4"><i class="bi bi-inbox"></i><br><small>No uploads yet. Upload a file above.</small></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: External Data -->
+  <div class="tab-pane fade" id="tab-external">
+    <div class="row g-3">
+
+      <!-- Kaggle -->
+      <div class="col-md-6">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h6><i class="bi bi-cloud-download me-2" style="color:#20beff;"></i>Kaggle Dataset</h6>
+            <span class="badge-pill bg-info-soft text-info">External</span>
+          </div>
+          <div class="p-3">
+            <p class="text-muted small mb-3">Enter a public Kaggle dataset URL to import (CSV format). Requires the dataset to have a direct download link.</p>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Dataset Name</label>
+              <input type="text" id="kaggleName" class="form-control form-control-sm" placeholder="e.g. Kaggle Housing Prices">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Kaggle Dataset URL</label>
+              <input type="url" id="kaggleUrl" class="form-control form-control-sm" placeholder="https://www.kaggle.com/datasets/...">
+            </div>
+            <div class="alert alert-info small p-2 mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              Paste a Kaggle CSV URL or upload a Kaggle CSV file via the "Upload" tab after downloading from Kaggle.
+            </div>
+            <button class="btn btn-sm w-100" style="background:#20beff;color:#fff;" onclick="openKaggle()">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Open Kaggle to Download
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- JSON Import -->
+      <div class="col-md-6">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h6><i class="bi bi-braces me-2 text-warning"></i>JSON Import</h6>
+            <span class="badge-pill" style="background:#fff3cd;color:#856404;font-size:0.7rem;padding:2px 8px;border-radius:20px;">External</span>
+          </div>
+          <form action="{{ url_for('user_import_json') }}" method="POST" class="p-3">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Dataset Name</label>
+              <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. API Response Data" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Paste JSON Data</label>
+              <textarea name="json_data" class="form-control form-control-sm font-mono" rows="5" placeholder='[{"name":"Alice","age":30},{"name":"Bob","age":25}]' required style="font-family:var(--font-mono);font-size:0.8rem;"></textarea>
+              <div class="form-text">Must be an array of objects or a single object</div>
+            </div>
+            <button type="submit" class="btn btn-warning btn-sm w-100 text-dark"><i class="bi bi-braces me-1"></i>Import JSON</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Sample Datasets -->
+  <div class="tab-pane fade" id="tab-sample">
+    <div class="row g-3">
+      {% for s in sample_datasets %}
+      <div class="col-md-6">
+        <div class="panel-card sample-card">
+          <div class="p-3">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+              <div>
+                <div class="fw-semibold">{{ s['name'] }}</div>
+                <div class="text-muted small mt-1">{{ s['description'] }}</div>
+              </div>
+              <span class="badge-pill" style="background:#e0f2f1;color:#0d9488;font-size:0.7rem;padding:3px 10px;border-radius:20px;white-space:nowrap;margin-left:8px;">Sample</span>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+              <a href="{{ url_for('user_dashboard', type='sample', id=s['id']) }}" class="btn btn-brand btn-sm flex-fill">
+                <i class="bi bi-bar-chart me-1"></i>Visualize
+              </a>
+              <a href="{{ url_for('user_chatbot', type='sample', id=s['id']) }}" class="btn btn-sm flex-fill" style="background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;">
+                <i class="bi bi-robot me-1"></i>Ask AI
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TAB 4: Admin Datasets -->
+  <div class="tab-pane fade" id="tab-admin">
+    {% if admin_datasets %}
+    <div class="panel-card">
+      <div class="table-responsive">
+        <table class="table table-clean mb-0">
+          <thead>
+            <tr>
+              <th>Dataset Name</th>
+              <th>Description</th>
+              <th>Uploaded</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in admin_datasets %}
+            <tr>
+              <td class="fw-semibold">{{ d['name'] }}</td>
+              <td class="text-muted small">{{ d['description'] or '—' }}</td>
+              <td class="text-muted small">{{ d['uploaded_at'][:10] }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('user_dashboard', type='admin', id=d['id']) }}" class="btn-action" title="Visualize"><i class="bi bi-bar-chart"></i></a>
+                <a href="{{ url_for('user_chatbot', type='admin', id=d['id']) }}" class="btn-action" title="Ask AI"><i class="bi bi-robot"></i></a>
+                <a href="{{ url_for('download_dataset', dataset_id=d['id']) }}" class="btn-action" title="Download"><i class="bi bi-download"></i></a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="bi bi-shield-x"></i><br>No admin datasets available yet.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openKaggle() {
+  const url = document.getElementById('kaggleUrl').value.trim();
+  if (url) {
+    window.open(url, '_blank');
+  } else {
+    window.open('https://www.kaggle.com/datasets', '_blank');
+  }
+}
+</script>
+{% endblock %}
